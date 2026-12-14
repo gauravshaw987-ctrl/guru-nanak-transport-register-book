@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guru Nanak Transport – Register Book</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1c1b18;--mu:#6b675e;--bd:#ddd8cc;--ac:#b45309;--acx:#fff;--bad:#b91c1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171612;--card:#23211c;--tx:#f0ede4;--mu:#a09b8e;--bd:#3a372f;--ac:#f59e0b;--acx:#171612;--bad:#f87171}}
+:root[data-theme="dark"]{--bg:#171612;--card:#23211c;--tx:#f0ede4;--mu:#a09b8e;--bd:#3a372f;--ac:#f59e0b;--acx:#171612;--bad:#f87171}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px;border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:20px}header p{margin:2px 0 0;color:var(--mu);font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+h2{margin:0 0 12px;font-size:16px}h3{margin:14px 0 8px;font-size:13px;color:var(--ac);text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:12px;color:var(--mu)}
+input,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;width:100%}
+input[readonly]{opacity:.75}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:9px 14px;cursor:pointer}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input{flex:1;min-width:150px}
+.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:2400px;font-size:13px}
+th,td{text-align:left;padding:8px;border:1px solid var(--bd);white-space:nowrap}
+th{background:var(--bg);color:var(--mu);font-size:12px;position:sticky;top:0}
+td.n{text-align:right}
+td button{padding:3px 8px;font-size:12px}
+.empty{color:var(--mu);text-align:center;padding:24px}
+tfoot td{font-weight:700;background:var(--bg)}
+@media print{header,.card:first-of-type,.bar,.noprint{display:none}.wrap{overflow:visible}table{min-width:0;font-size:8px}}
+</style></head><body>
+<header><h1>Guru Nanak Transport</h1><p>Register Book</p><p id="sync"></p><button id="mig" hidden style="margin-top:8px"></button></header>
+<main>
+<section class="card noprint">
+<h2 id="ft">New entry</h2>
+<h3>Trip</h3>
+<div class="grid">
+<label>Date<input type="date" id="date"></label>
+<label>Lorry number<input id="lorry" placeholder="PB 10 AB 1234"></label>
+<label>Consignor<input id="consignor"></label>
+<label>Consignee<input id="consignee"></label>
+<label>Material<input id="material"></label>
+</div>
+<h3>Invoice &amp; consignment note</h3>
+<div class="grid">
+<label>Invoice number<input id="invno"></label>
+<label>Invoice date<input type="date" id="invdate"></label>
+<label>Consignment note number<input id="cnno"></label>
+<label>Consignment date<input type="date" id="cndate"></label>
+</div>
+<h3>Party account</h3>
+<div class="grid">
+<label>Freight (₹)<input type="number" id="freight" min="0"></label>
+<label>Advance (₹)<input type="number" id="advance" min="0"></label>
+<label>Balance (₹), auto<input id="balance" readonly></label>
+<label>Party payment details<input id="partypay" placeholder="Mode, date, ref no."></label>
+</div>
+<h3>Lorry account</h3>
+<div class="grid">
+<label>Lorry freight (₹)<input type="number" id="lfreight" min="0"></label>
+<label>Lorry advance details<input id="ladvance" placeholder="Amount, mode, date"></label>
+<label>Balance payment details<input id="balpay" placeholder="Amount, mode, date"></label>
+<label>Miscellaneous (₹)<input type="number" id="misc"></label>
+<label>Final amount (₹)<input type="number" id="final"></label>
+</div>
+<h3>Contacts</h3>
+<div class="grid">
+<label>Driver number<input id="driver" inputmode="tel"></label>
+<label>Owner number<input id="owner" inputmode="tel"></label>
+</div>
+<div class="btns"><button class="p" id="save">Save entry</button><button id="clr">Clear</button></div>
+<div id="msg" style="margin-top:8px;font-size:13px;color:var(--bad)"></div>
+</section>
+
+<section class="card">
+<h2>Register</h2>
+<div class="bar"><input id="q" placeholder="Search lorry, party, invoice, material…"><button id="csv">Export CSV</button><button id="prt">Print</button></div>
+<div class="wrap"><table><thead id="head"></thead><tbody id="rows"></tbody><tfoot id="foot"></tfoot></table></div>
+</section>
+</main>
+<script>
+const K="gnt_register_book_v1";let data=[],editId=null;
+const $=id=>document.getElementById(id);
+const COLS=[["date","Date"],["lorry","Lorry number"],["consignor","Consignor"],["consignee","Consignee"],["invno","Invoice number"],["invdate","Invoice date"],["cnno","Consignment note number"],["cndate","Consignment date"],["material","Material"],["freight","Freight","n"],["advance","Advance","n"],["balance","Balance","n"],["partypay","Party payment details"],["lfreight","Lorry freight","n"],["ladvance","Lorry advance details"],["balpay","Balance payment details"],["misc","Miscellaneous","n"],["final","Final amount","n"],["driver","Driver number"],["owner","Owner number"]];
+const F=COLS.map(c=>c[0]);
+let db=null,local=[];
+function load(){try{local=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){local=[]}data=local.slice()}
+function store(){try{localStorage.setItem(K,JSON.stringify(data));local=data.slice()}catch(e){$("msg").textContent="Could not save in this browser. Use Export CSV to keep a copy."}}
+const esc=s=>String(s??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=v=>Number(v)||0;
+const inr=n=>(Number(n)||0).toLocaleString("en-IN");
+const dt=s=>s?s.split("-").reverse().join("-"):"";
+function calc(){$("balance").value=(num($("freight").value)-num($("advance").value)).toString()}
+["freight","advance"].forEach(i=>$(i).oninput=calc);
+function clear(){F.forEach(f=>$(f).value="");$("date").value=new Date().toISOString().slice(0,10);editId=null;$("ft").textContent="New entry";$("msg").textContent=""}
+$("save").onclick=()=>{
+ calc();const r={};F.forEach(f=>r[f]=$(f).value.trim());
+ if(!r.lorry||!r.consignor){$("msg").textContent="Lorry number and consignor are required.";return}
+ const id=editId||Date.now().toString(36);const rec={...r,id,ts:Date.now()};
+ if(db){db.doc("entries/"+id).set(rec).catch(()=>{$("msg").textContent="Could not save to the shared register. You may have view-only access."})}
+ else{data=editId?data.map(d=>d.id===id?rec:d):data.concat(rec);store()}
+ clear();render()};
+$("clr").onclick=clear;
+window.edit=id=>{const d=data.find(x=>x.id===id);if(!d)return;F.forEach(f=>$(f).value=d[f]||"");calc();editId=id;$("ft").textContent="Edit entry";scrollTo({top:0,behavior:"smooth"})};
+window.del=id=>{if(!confirm("Delete this entry?"))return;if(db){db.doc("entries/"+id).delete().catch(()=>{$("msg").textContent="Could not delete. You may have view-only access."})}else{data=data.filter(d=>d.id!==id);store();render()}};
+$("head").innerHTML="<tr><th>#</th>"+COLS.map(c=>`<th>${c[1]}</th>`).join("")+ '<th class="noprint"></th></tr>';
+function render(){
+ const q=$("q").value.toLowerCase();
+ const list=data.filter(d=>!q||Object.values(d).join(" ").toLowerCase().includes(q));
+ $("rows").innerHTML=list.length?list.map((d,i)=>`<tr><td>${i+1}</td>`+COLS.map(c=>{let v=d[c[0]];if(["date","invdate","cndate"].includes(c[0]))v=dt(v);else if(c[2]==="n")v=v===""||v==null?"":inr(v);return `<td class="${c[2]||""}">${esc(v)}</td>`}).join("")+`<td class="noprint"><button onclick="edit('${d.id}')">Edit</button> <button onclick="del('${d.id}')">Del</button></td></tr>`).join(""):`<tr><td colspan="22" class="empty">No entries yet</td></tr>`;
+ const s=k=>list.reduce((a,d)=>a+num(d[k]),0);
+ $("foot").innerHTML=list.length?`<tr><td colspan="10">Total (${list.length})</td><td class="n">${inr(s("freight"))}</td><td class="n">${inr(s("advance"))}</td><td class="n">${inr(s("balance"))}</td><td></td><td class="n">${inr(s("lfreight"))}</td><td></td><td></td><td class="n">${inr(s("misc"))}</td><td class="n">${inr(s("final"))}</td><td></td><td></td><td class="noprint"></td></tr>`:"";
+}
+$("q").oninput=render;$("prt").onclick=()=>print();
+$("csv").onclick=()=>{
+ const rows=[COLS.map(c=>c[1]).join(",")].concat(data.map(d=>F.map(f=>'"'+String(d[f]??"").replace(/"/g,'""')+'"').join(",")));
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv"}));a.download="register-book.csv";a.click()};
+load();clear();render();
+(async()=>{
+ try{db=await claude.use("db")}catch(e){db=null}
+ if(!db){$("sync").textContent="Saved on this device only (sign in to claude.ai to share across devices)";return}
+ $("sync").textContent="Connecting to shared register…";
+ const t=setTimeout(()=>$("sync").textContent="Shared register can’t be reached yet; data may be out of date.",10000);
+ db.collection("entries").onSnapshot(s=>{clearTimeout(t);data=s.docs.map(d=>d.data()).sort((a,b)=>(a.ts||0)-(b.ts||0));$("sync").textContent="Shared register: synced across devices";render()},()=>{clearTimeout(t);$("sync").textContent="Shared register error. Showing this device’s copy."});
+ if(local.length){const b=$("mig");b.hidden=false;b.textContent="Upload "+local.length+" entries saved on this device";b.onclick=async()=>{b.disabled=true;try{for(const r of local){const id=r.id||Date.now().toString(36)+Math.random().toString(36).slice(2,5);await db.doc("entries/"+id).set({...r,id,ts:r.ts||Date.now()})}localStorage.removeItem(K);local=[];b.hidden=true}catch(e){b.disabled=false;$("msg").textContent="Upload failed. You may have view-only access."}}}
+})();
+</script></body></html>
